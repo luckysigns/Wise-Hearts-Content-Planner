@@ -260,7 +260,7 @@ footer p{font-size:.8rem;color:#B9A49D;margin-left:auto}
     <section>
       <span class="eyebrow">Who's in the works</span>
       <h1>The <em>podcasts</em> <span class="count" id="podCount">0</span></h1>
-      <p class="muted">Booked first, then agreed, then ideas. Click edit to change anyone, or mark them recorded once it's done.</p>
+      <p class="muted">Anyone with a date sits at the top, soonest first, then agreed, then ideas. Click edit to change anyone, or mark them recorded once it's done.</p>
       <div class="pod-up" id="podList"></div>
     </section>
 
@@ -509,19 +509,21 @@ function computeStats(rows){
 }
 function podcastList(pods){
   const active = pods.filter(p => normStage(p) !== 'recorded');
-  /* One list, most committed first — booked, then agreed, then idea. Inside a
-     stage the nearest date leads and undated guests settle at the bottom. */
+  /* Anyone with a date on the calendar goes to the top, soonest first, whatever
+     their stage says. Undated guests follow by stage — booked, agreed, idea —
+     in the order they were entered. */
   const rank = {};
   STAGES.forEach((st,i) => rank[st.key] = i);
   return active.slice().sort((a,b) => {
-    const ra = rank[normStage(a)], rb = rank[normStage(b)];
-    if(ra !== rb) return ra - rb;
-    /* Booked runs by when it happens. Agreed and ideas run by when they were
-       entered, so whoever was added last sits at the bottom of their group. */
-    if(normStage(a) === 'booked'){
-      return (a.record_date || '9999-99-99').localeCompare(b.record_date || '9999-99-99')
+    const da = a.record_date ? 0 : 1, db = b.record_date ? 0 : 1;
+    if(da !== db) return da - db;
+    if(a.record_date){
+      return a.record_date.localeCompare(b.record_date)
+          || (a.record_time || '').localeCompare(b.record_time || '')
           || (a.created_at || '').localeCompare(b.created_at || '');
     }
+    const ra = rank[normStage(a)], rb = rank[normStage(b)];
+    if(ra !== rb) return ra - rb;
     return (a.created_at || '').localeCompare(b.created_at || '')
         || a.guest.localeCompare(b.guest);
   });
